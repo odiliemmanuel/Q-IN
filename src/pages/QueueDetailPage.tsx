@@ -31,7 +31,7 @@ import {
 } from '../stores/queue'
 import { useUiStore } from '../stores/ui'
 import { ServiceTimerDisplay } from '../components/queue/ServiceTimerDisplay'
-import { fetchQueueUsers, getServiceTimerStatus, startServiceTimer } from '../lib/api'
+import { fetchQueueUsers, fetchQueueById, getServiceTimerStatus, startServiceTimer } from '../lib/api'
 import type { QueueEntry } from '../lib/types'
 
 export function QueueDetailPage() {
@@ -67,6 +67,37 @@ export function QueueDetailPage() {
   const [entries, setEntries] = useState<QueueEntry[]>([])
 
   const queue = queues.find((item) => item.id === queueId)
+
+  const [queueNameLoaded, setQueueNameLoaded] = useState(false)
+
+  // If queue is not in store or name is missing, fetch from backend
+  useEffect(() => {
+    if (!queueId) return
+    if (queue?.name) {
+      setQueueNameLoaded(true)
+      return
+    }
+    let cancelled = false
+    fetchQueueById(queueId)
+      .then((backendQueue) => {
+        if (cancelled) return
+        if (backendQueue?.name) {
+          // Update the queue in the store with the fetched name
+          useQueueStore.setState((state) => ({
+            queues: state.queues.map((q) =>
+              q.id === queueId ? { ...q, name: backendQueue.name! } : q
+            )
+          }))
+        }
+        setQueueNameLoaded(true)
+      })
+      .catch(() => {
+        setQueueNameLoaded(true)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [queueId, queue?.name])
 
   useEffect(() => {
     if (queue) {
@@ -201,10 +232,10 @@ export function QueueDetailPage() {
       <PageHeader
         eyebrow={
           queue.queueDate
-            ? `${queue.queueDate}${queue.recurring ? ' · Recurring daily' : ''}`
+            ? `${queue.queueDate}${(queue.recurring ?? false) ? ' · Recurring daily' : ''}`
             : cohort?.name
         }
-        title={queue.name || 'Unknown Queue'}
+        title={queue.name || queue.id || 'Unknown Queue'}
         description={queue.description || ''}
         actions={
           <>
