@@ -630,6 +630,10 @@ export async function fetchQueueUsers(queueId: string): Promise<BackendQueueUser
   return request<BackendQueueUser[]>(`/api/queue/${queueId}/users`)
 }
 
+export async function fetchQueueById(queueId: string): Promise<BackendQueue> {
+  return request<BackendQueue>(`/api/queue/${queueId}`)
+}
+
 export async function fetchQueueStats(queueId: string): Promise<string> {
   return request<string>(`/api/queue/${queueId}/stats`)
 }
