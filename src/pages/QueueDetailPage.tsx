@@ -201,10 +201,10 @@ export function QueueDetailPage() {
       <PageHeader
         eyebrow={
           queue.queueDate
-            ? `${queue.queueDate}${queue.recurring ? ' · Recurring daily' : ''}`
+            ? `${queue.queueDate}${(queue.recurring ?? false) ? ' · Recurring daily' : ''}`
             : cohort?.name
         }
-        title={queue.name || 'Unknown Queue'}
+        title={queue.name || queue.id || 'Unknown Queue'}
         description={queue.description || ''}
         actions={
           <>
