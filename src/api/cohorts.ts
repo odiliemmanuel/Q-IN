@@ -1,9 +1,11 @@
 import { api, type ApiResponse } from './client'
 import { API_ENDPOINTS } from './config'
+import type { UserSummary } from './users'
 
 export interface Cohort {
   id: string
   name: string
+  description?: string
   isActive: boolean
   createdAt?: string
 }
@@ -11,6 +13,7 @@ export interface Cohort {
 export interface CohortResponse {
   id: string
   name: string
+  description?: string | null
   active?: boolean
   /** Some endpoints expose the flag with an `is` prefix. */
   isActive?: boolean
@@ -51,6 +54,7 @@ function toCohort(value: CohortResponse | null | undefined): Cohort | null {
   return {
     id: String(value.id),
     name: String(value.name ?? ''),
+    ...(value.description ? { description: value.description } : {}),
     isActive: value.active ?? value.isActive ?? true,
     createdAt: value.createdAt,
   }
@@ -93,9 +97,9 @@ export const cohortsApi = {
     return toCohorts(payload)
   },
 
-  async getAdminCohortUsers(id: string): Promise<any[]> {
-    const payload = await api.get<MaybeWrapped<any[]>>(API_ENDPOINTS.cohorts.adminUsers(id))
-    return asArray<any>(payload)
+  async getAdminCohortUsers(id: string): Promise<UserSummary[]> {
+    const payload = await api.get<MaybeWrapped<UserSummary[]>>(API_ENDPOINTS.cohorts.adminUsers(id))
+    return asArray<UserSummary>(payload)
   },
 
   async getCohortMemberCounts(): Promise<Record<string, number>> {

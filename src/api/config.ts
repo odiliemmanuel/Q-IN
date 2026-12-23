@@ -19,6 +19,7 @@ export const API_ENDPOINTS = {
     updatePassword: '/api/v1/users/update-password',
   },
   users: {
+    me: '/api/v1/users/me',
     profilePicture: (userId: string) => `/api/v1/users/${userId}/profile-picture`,
   },
   queues: {
