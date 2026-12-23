@@ -10,11 +10,8 @@ if (!container) {
   throw new Error('Root element #root was not found in index.html')
 }
 
-console.log('Mounting React app...')
-
 try {
   const root = createRoot(container)
-  console.log('Root created, rendering...')
   root.render(
     <React.StrictMode>
       <ErrorBoundary fallback={<div style={{ padding: '20px', fontFamily: 'system-ui', color: 'red' }}><h1>App crashed</h1><p>Please check console for details.</p></div>}>
@@ -22,7 +19,6 @@ try {
       </ErrorBoundary>
     </React.StrictMode>,
   )
-  console.log('App rendered successfully')
 } catch (error) {
   console.error('Failed to mount React app:', error)
   container.innerHTML = `
@@ -34,13 +30,10 @@ try {
   `
 }
 
-// Register service worker for PWA offline support
-if ('serviceWorker' in navigator) {
+// Register service worker for PWA offline support. Skipped in development, where it would serve stale modules.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   void navigator.serviceWorker
     .register('/sw.js', { scope: '/' })
-    .then((registration) => {
-      console.log('Service worker registered:', registration.scope)
-    })
     .catch((error) => {
       console.error('Service worker registration failed:', error)
     })

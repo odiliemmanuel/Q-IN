@@ -9,13 +9,11 @@ import { useAuthStore } from '../stores/auth'
 
 const QueueCardComponent = ({
   queue,
-  cohortName,
   joined = false,
   userId,
   className,
 }: {
   queue: Queue
-  cohortName: string
   joined?: boolean
   userId?: string
   className?: string
@@ -43,7 +41,7 @@ const QueueCardComponent = ({
             )}
           </div>
           <p className="mt-0.5 truncate text-[12px] text-slate-500 dark:text-slate-400">
-            {cohortName}{queue.queueDate ? ` · ${queue.queueDate}` : ''}
+            {queue.queueDate}
           </p>
         </div>
         <Badge tone={queue.isOpen ? 'success' : 'neutral'} dot>
@@ -56,25 +54,25 @@ const QueueCardComponent = ({
       </p>
 
       <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-3 dark:bg-slate-800/60">
-        <Metric icon={<IconUsers className="h-3.5 w-3.5" />} label="Waiting" value={waitingCount} />
+        <Metric icon={<IconUsers className="h-3.5 w-3.5" />} label="In line" value={waitingCount} />
         <Metric label="Capacity" value={queue.capacity} />
-        <Metric icon={<IconClock className="h-3.5 w-3.5" />} label="Avg wait" value={`${queue.avgServiceMinutes}m`} />
+        <Metric icon={<IconClock className="h-3.5 w-3.5" />} label="Per person" value={`${queue.avgServiceMinutes}m`} />
       </div>
 
       <Progress value={waitingCount} max={queue.capacity} className="mt-3" tone={queue.isOpen ? 'brand' : 'warning'} />
 
       {joined && hasServiceTimer && userId && (
         <div className="mt-3">
-          <ServiceTimerDisplay userId={userId} queueId={queue.id} />
+          <ServiceTimerDisplay userId={userId} />
         </div>
       )}
 
       <div className="mt-4 flex gap-2">
-        {!joined && isAdmin ? (
+        {!joined && isAdmin && queue.isOpen ? (
           <>
             <Link to={`/join?queueId=${queue.id}`} className="flex-1">
               <Button variant="outline" size="sm" className="w-full" leftIcon={<IconPlus className="h-4 w-4" />}>
-                Join as member
+                Join
               </Button>
             </Link>
             <Link to={`/app/queues/${queue.id}`} className="flex-1">

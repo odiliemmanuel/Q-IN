@@ -5,11 +5,14 @@ import { Button, Card, CardBody, CardHeader, Input } from '../components/ui'
 import { IconArrowLeft, IconQueue, IconRefreshCw, IconSparkles } from '../components/icons'
 import { joinUrl } from '../lib/utils'
 import { fetchTotpCode } from '../lib/api'
+import { useQueueStore } from '../stores/queue'
 import { useUiStore } from '../stores/ui'
 
 export function QueueQrPage() {
   const { queueId } = useParams<{ queueId: string }>()
   const notify = useUiStore((state) => state.notify)
+
+  const queueName = useQueueStore((state) => state.queues.find((queue) => queue.id === queueId)?.name)
 
   const [code, setCode] = useState('')
   const [expiresIn, setExpiresIn] = useState(0)
@@ -31,8 +34,10 @@ export function QueueQrPage() {
       expiresInRef.current = data.expiresIn
       setError(null)
       return data.code
-    } catch {
-      setError('Could not load the entry code. Please try again.')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not load the entry code. Please try again.')
+      setCode('')
+      setQrDataUrl(null)
       setExpiresIn(5)
       expiresInRef.current = 5
       return null
@@ -44,7 +49,7 @@ export function QueueQrPage() {
 
   const generateQr = useCallback(async (codeValue: string) => {
     try {
-      const url = await QRCode.toDataURL(joinUrl(codeValue), {
+      const url = await QRCode.toDataURL(joinUrl(codeValue, queueId), {
         width: 400,
         margin: 2,
         color: { dark: '#0f172a', light: '#ffffff' },
@@ -53,7 +58,7 @@ export function QueueQrPage() {
     } catch {
       setError('Failed to generate QR code.')
     }
-  }, [])
+  }, [queueId])
 
   const refreshCode = useCallback(async () => {
     const nextCode = await fetchCode()
@@ -64,11 +69,9 @@ export function QueueQrPage() {
     void refreshCode()
   }, [refreshCode])
 
-  const hasQr = qrDataUrl !== null
-
   useEffect(() => {
-    if (!hasQr) return
     const interval = setInterval(() => {
+      if (refreshInFlightRef.current) return
       const next = Math.max(0, expiresInRef.current - 1)
       expiresInRef.current = next
       setExpiresIn(next)
@@ -79,20 +82,20 @@ export function QueueQrPage() {
       clearInterval(interval)
       countdownRef.current = null
     }
-  }, [hasQr, refreshCode])
+  }, [refreshCode])
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 dark:bg-slate-950">
       <header className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200/80 bg-white/85 px-5 py-4 backdrop-blur-md sm:px-8 dark:border-slate-800 dark:bg-slate-950/85">
         <Link
-          to="/app/dashboard"
+          to={`/app/queues/${queueId}`}
           className="flex items-center gap-2 rounded-lg px-3 py-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
         >
           <IconArrowLeft className="h-4 w-4" />
-          Back to dashboard
+          Back to queue
         </Link>
         <div className="flex items-center gap-2 text-[12px] text-slate-500 dark:text-slate-400">
-          <span>{queueId}</span>
+          <span>{queueName}</span>
         </div>
       </header>
 
@@ -163,7 +166,7 @@ export function QueueQrPage() {
 
             <div className="border-t border-slate-100 pt-4 text-center dark:border-slate-800">
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Users scan this QR or enter the code at <span className="font-medium">q-in.app/join</span>
+                Users scan this QR or enter the code at <span className="font-medium">{window.location.host}/join</span>
               </p>
             </div>
           </CardBody>

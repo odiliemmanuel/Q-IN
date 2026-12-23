@@ -89,9 +89,9 @@ export function normalizeJoinCode(raw: string): string {
   return raw.trim().toUpperCase().replace(/\s+/g, '')
 }
 
-export function joinUrl(code: string): string {
+export function joinUrl(code: string, queueId?: string): string {
   const origin = typeof window === 'undefined' ? '' : window.location.origin
-  return `${origin}/join?code=${encodeURIComponent(code)}`
+  return `${origin}/join?code=${encodeURIComponent(code)}${queueId ? `&queueId=${encodeURIComponent(queueId)}` : ''}`
 }
 
 export function firstName(name: string): string {

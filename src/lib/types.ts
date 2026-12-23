@@ -13,10 +13,17 @@ export interface User {
   profilePictureUrl?: string | null
   /** Legacy/local avatar (data URL or URL). */
   avatar?: string
+  cohortId?: string | null
+  cohortName?: string | null
 }
 
 export interface QueueEntry {
   id: string
+  userId?: string
+  /** Place in line as the server counts it, starting at 1. */
+  position?: number
+  /** When an admin called this person to the front. */
+  calledAt?: string | null
   name: string
   joinedAt: string
   status: QueueEntryStatus
@@ -45,7 +52,8 @@ export interface Queue {
   /** Grace period in minutes (for service timer). */
   gracePeriodMinutes?: number
   /** Short code members enter (or scan as a QR) to join. */
-  joinCode: string
+  joinCode?: string
+  /** People in line. Loaded on demand; use `currentOccupants` for counts. */
   entries: QueueEntry[]
   createdAt: string
   /** Real-time occupancy from backend */
@@ -64,6 +72,8 @@ export interface Cohort {
 
 export interface AppNotification {
   id: string
+  /** In-app page this notification is about. */
+  link?: string
   title: string
   message: string
   type: 'QUEUE' | 'SYSTEM' | 'ADMIN'
@@ -76,8 +86,6 @@ export interface AdminRecord {
   name?: string
   email: string
   role: Role
-  /** Backend uses boolean `active`, not string status */
-  active?: boolean
   /** @deprecated Use `active` instead. Kept for backward compatibility. */
   status?: 'ACTIVE' | 'SUSPENDED'
   lastActive?: string
@@ -125,18 +133,13 @@ export interface AdminRecord {
   createdAt?: string
 }
 
-export interface WebhookRecord {
-  id: string
-  endpoint: string
-  events: string[]
-  active: boolean
-  deliveries: number
-  failures: number
-  createdAt: string
-}
-
+/** The signed-in user's place in line, as last reported by the server. */
 export interface ActiveTicket {
   queueId: string
   entryId: string
   joinedAt: string
+  position: number
+  checkedIn: boolean
+  called: boolean
+  estimatedWaitMinutes: number
 }

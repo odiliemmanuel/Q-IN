@@ -4,10 +4,11 @@ import { cn, roleLabel } from '../../lib/utils'
 import { useAuthStore } from '../../stores/auth'
 import { terminateSession } from '../../session/sessionTermination'
 import { useUiStore } from '../../stores/ui'
-import { useQueueStore } from '../../stores/queue'
+import { totalWaiting, useQueueStore } from '../../stores/queue'
 import { Logo } from '../Logo'
 import { Avatar, Badge, Button } from '../ui'
 import {
+  IconChat,
   IconClose,
   IconGrid,
   IconLogout,
@@ -30,6 +31,7 @@ interface NavItem {
 const WORKSPACE: NavItem[] = [
   { to: '/app/dashboard', label: 'Overview', icon: IconGrid },
   { to: '/app/queues', label: 'Queues', icon: IconQueue },
+  { to: '/app/chat', label: 'Community chat', icon: IconChat },
 ]
 
 const MANAGE: NavItem[] = [
@@ -51,10 +53,8 @@ export function Sidebar() {
   const role = user?.role ?? 'NATIVE'
 
   const visibleManage = MANAGE.filter((item) => !item.roles || item.roles.includes(role as 'ADMIN' | 'SUPER_ADMIN'))
-  const waiting = queues.reduce(
-    (sum, queue) => sum + queue.entries.filter((entry) => entry.status === 'WAITING').length,
-    0,
-  )
+  const openQueues = queues.filter((queue) => queue.isOpen)
+  const waiting = totalWaiting(openQueues)
 
   const handleLogout = async () => {
     await terminateSession('MANUAL', { navigate })
@@ -88,7 +88,8 @@ export function Sidebar() {
               </p>
           </div>
           <p className="mt-1.5 text-[12px] leading-relaxed text-slate-500 dark:text-slate-400">
-            {waiting} people waiting across {queues.filter((queue) => queue.isOpen).length} open queues.
+            {waiting} {waiting === 1 ? 'person' : 'people'} waiting across {openQueues.length} open{' '}
+            {openQueues.length === 1 ? 'queue' : 'queues'}.
           </p>
           {activeTicket ? (
             <Badge tone="brand" className="mt-2.5" dot>
