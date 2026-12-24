@@ -30,4 +30,8 @@ export const adminApi = {
   async suspendUser(userId: string): Promise<void> {
     await api.patch<void>(API_ENDPOINTS.admin.suspendUser(userId))
   },
+
+  async deleteMember(userId: string): Promise<void> {
+    await api.delete<void>(API_ENDPOINTS.admin.deleteMember(userId))
+  },
 }

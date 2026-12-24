@@ -9,6 +9,7 @@ import { Logo } from '../Logo'
 import { Avatar, Badge, Button } from '../ui'
 import {
   IconChat,
+  IconClock,
   IconClose,
   IconGrid,
   IconLogout,
@@ -36,6 +37,7 @@ const WORKSPACE: NavItem[] = [
 
 const MANAGE: NavItem[] = [
   { to: '/app/cohorts', label: 'Cohorts', icon: IconUsers, roles: ['ADMIN', 'SUPER_ADMIN'] },
+  { to: '/app/history', label: 'Queue history', icon: IconClock, roles: ['ADMIN', 'SUPER_ADMIN'] },
   { to: '/app/admin', label: 'Admin console', icon: IconShield, roles: ['ADMIN', 'SUPER_ADMIN'] },
   { to: '/app/super-admin', label: 'Platform', icon: IconSparkles, roles: ['SUPER_ADMIN'] },
 ]

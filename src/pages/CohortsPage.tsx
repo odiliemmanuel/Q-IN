@@ -219,7 +219,9 @@ export function CohortsPage() {
 
 function MembersModal({ cohort, onClose }: { cohort: Cohort; onClose: () => void }) {
   const notify = useUiStore((state) => state.notify)
+  const hydrateFromBackend = useQueueStore((state) => state.hydrateFromBackend)
   const [members, setMembers] = useState<UserSummary[] | null>(null)
+  const [confirmingId, setConfirmingId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
 
@@ -288,7 +290,41 @@ function MembersModal({ cohort, onClose }: { cohort: Cohort; onClose: () => void
                     <Badge tone="brand">In a queue</Badge>
                   ) : null}
                 </div>
-                {member.role === 'NATIVE' ? (
+                {confirmingId === member.id ? (
+                  <div className="mt-2 pl-11">
+                    <p className="text-[12.5px] text-slate-600 dark:text-slate-300">
+                      Delete {memberName} permanently? They lose their account and their place in any queue. This can’t
+                      be undone.
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      <Button
+                        size="sm"
+                        variant="danger"
+                        disabled={busyId === member.id}
+                        onClick={() =>
+                          void run(
+                            member,
+                            async (id) => {
+                              await adminApi.deleteMember(id)
+                              void hydrateFromBackend()
+                            },
+                            `${memberName} deleted`,
+                          )
+                        }
+                      >
+                        Delete permanently
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        disabled={busyId === member.id}
+                        onClick={() => setConfirmingId(null)}
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  </div>
+                ) : member.role === 'NATIVE' ? (
                   <div className="mt-2 flex flex-wrap gap-1.5 pl-11">
                     <Button
                       size="sm"
@@ -314,6 +350,14 @@ function MembersModal({ cohort, onClose }: { cohort: Cohort; onClose: () => void
                         Reset device
                       </Button>
                     ) : null}
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={busyId === member.id}
+                      onClick={() => setConfirmingId(member.id)}
+                    >
+                      Delete
+                    </Button>
                   </div>
                 ) : null}
               </li>

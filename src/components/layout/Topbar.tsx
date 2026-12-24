@@ -23,6 +23,7 @@ const TITLES: Record<string, string> = {
   '/app/chat': 'Community chat',
   '/app/chat/mentions': 'Mentions',
   '/app/cohorts': 'Cohorts',
+  '/app/history': 'Queue history',
   '/app/admin': 'Admin console',
   '/app/super-admin': 'Platform',
   '/app/settings': 'Settings',
