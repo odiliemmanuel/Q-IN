@@ -11,7 +11,7 @@ import {
   IconSparkles,
   IconUsers,
 } from '../components/icons'
-import { formatWait, greeting, timeAgo } from '../lib/utils'
+import { averageService, formatWait, greeting, timeAgo } from '../lib/utils'
 import { useAuthStore } from '../stores/auth'
 import { useNotificationStore, visibleNotifications } from '../stores/notifications'
 import { totalWaiting, useQueueStore } from '../stores/queue'
@@ -46,9 +46,6 @@ export function DashboardPage() {
 
   const openQueues = useMemo(() => queues.filter((queue) => queue.isOpen), [queues])
   const waiting = totalWaiting(openQueues)
-  const avgService = openQueues.length
-    ? Math.round(openQueues.reduce((sum, queue) => sum + queue.avgServiceMinutes, 0) / openQueues.length)
-    : 0
 
   const activeQueue = queues.find((queue) => queue.id === activeTicket?.queueId)
   const position = activeTicket?.position ?? 0
@@ -123,7 +120,7 @@ export function DashboardPage() {
             </span>
             <div>
               <p className="font-display text-[15px] font-semibold text-slate-900 dark:text-white">
-                You are not in a queue yet
+                You are not in a queue
               </p>
               <p className="mt-0.5 text-[13px] text-slate-600 dark:text-slate-400">
                 Join a line and we will track your position and wait time in real time.
@@ -142,8 +139,8 @@ export function DashboardPage() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MiniStat label="Open queues" value={openQueues.length} hint={`${queues.length} total`} tone="brand" icon={<IconQueue className="h-4 w-4" />} />
         <MiniStat label="People waiting" value={waiting} hint="in open queues" tone="violet" icon={<IconUsers className="h-4 w-4" />} />
-        <MiniStat label={isAdmin ? 'Served today' : 'Your cohort'} value={isAdmin ? (summary?.served ?? '…') : (user?.cohortName ?? '—')} hint={isAdmin ? `${summary?.skipped ?? 0} skipped` : 'chosen at sign-up'} tone="success" icon={<IconSparkles className="h-4 w-4" />} />
-        <MiniStat label="Service time" value={`${avgService}m`} hint="average per person" tone="warning" icon={<IconClock className="h-4 w-4" />} />
+        <MiniStat label={isAdmin ? 'Served today' : 'Your cohort'} value={isAdmin ? (summary?.served ?? '…') : (user?.cohortName ?? '—')} hint={isAdmin ? `${summary?.skipped ?? '…'} skipped` : 'chosen at sign-up'} tone="success" icon={<IconSparkles className="h-4 w-4" />} />
+        <MiniStat label="Service time" value={averageService(openQueues)} hint="per person, open queues" tone="warning" icon={<IconClock className="h-4 w-4" />} />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">

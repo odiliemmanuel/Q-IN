@@ -567,6 +567,11 @@ export async function fetchTodaySummary(): Promise<TodaySummary> {
   return request<TodaySummary>('/api/queue/summary/today')
 }
 
+/** Today's totals for the pages people see before signing in. */
+export async function fetchPublicSummary(): Promise<Pick<TodaySummary, 'openQueues' | 'waiting' | 'served'>> {
+  return request('/api/public/summary', { auth: false, allowRefresh: false })
+}
+
 /** Get current TOTP code for a queue (changes every 30s). */
 export async function fetchTotpCode(queueId: string): Promise<TotpCodeResponse> {
   const payload = await request<unknown>(`/api/queue/${queueId}/totp-code`)

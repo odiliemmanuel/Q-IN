@@ -175,9 +175,9 @@ export function QueueDetailPage() {
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatBox label="In line" value={waitingCount} icon={<IconUsers className="h-4 w-4" />} />
             <StatBox label="Capacity" value={queue.capacity} icon={<IconQueue className="h-4 w-4" />} />
-            <StatBox label="Avg service" value={`${queue.avgServiceMinutes} min`} icon={<IconClock className="h-4 w-4" />} />
+            <StatBox label="Per person" value={`${queue.avgServiceMinutes} min`} icon={<IconClock className="h-4 w-4" />} />
             <StatBox
-              label={isMine ? 'Your wait' : 'Longest wait'}
+              label={isMine ? 'Your wait' : 'Estimated longest wait'}
               value={formatWait(isMine ? wait : waitMinutes(waitingCount, queue.avgServiceMinutes))}
               icon={<IconCheckCircle className="h-4 w-4" />}
               highlight={isMine}
@@ -461,7 +461,7 @@ function JoinGate({ queue, inAnotherQueue }: { queue: Queue; inAnotherQueue: boo
 function ServiceTimeCard({ queue }: { queue: Queue }) {
   const updateServiceTime = useQueueStore((state) => state.updateQueueServiceTime)
   const notify = useUiStore((state) => state.notify)
-  const [service, setService] = useState(String(queue.serviceTimeMinutes ?? 5))
+  const [service, setService] = useState(String(queue.serviceTimeMinutes ?? ''))
   const [grace, setGrace] = useState(String(queue.gracePeriodMinutes ?? 0))
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)

@@ -3,10 +3,10 @@ import { Link } from 'react-router-dom'
 import { PageHeader } from '../components/PageHeader'
 import { Badge, Button, Card, CardBody, CardHeader, StatTile } from '../components/ui'
 import { IconArrowRight, IconCheckCircle, IconClock, IconQueue, IconUsers } from '../components/icons'
+import type { AdminRecord } from '../lib/types'
 import { cn } from '../lib/utils'
 import { totalWaiting, useQueueStore } from '../stores/queue'
 import { superAdminApi } from '../api/superAdmin'
-import { cohortsApi } from '../api/cohorts'
 import { api } from '../api/client'
 import { fetchTodaySummary, type TodaySummary } from '../lib/api'
 import { useRealtimeStatus } from '../hooks/useRealtime'
@@ -16,21 +16,16 @@ export function SuperAdminPage() {
   const queues = useQueueStore((state) => state.queues)
   const live = useRealtimeStatus()
 
-  const [admins, setAdmins] = useState<number | null>(null)
-  const [memberCounts, setMemberCounts] = useState<Record<string, number> | null>(null)
+  const [admins, setAdmins] = useState<AdminRecord[] | null>(null)
   const [summary, setSummary] = useState<TodaySummary | null>(null)
   const [apiUp, setApiUp] = useState<boolean | null>(null)
 
+  // Follows the queue refresh, so totals and API health stay current.
   useEffect(() => {
     superAdminApi
       .getAdmins()
-      .then((list) => setAdmins(list.length))
+      .then(setAdmins)
       .catch(() => {})
-    void cohortsApi.getCohortMemberCounts().then(setMemberCounts)
-  }, [])
-
-  // Follows the queue refresh, so totals and API health stay current.
-  useEffect(() => {
     fetchTodaySummary()
       .then(setSummary)
       .catch(() => {})
@@ -42,9 +37,14 @@ export function SuperAdminPage() {
 
   const openQueues = queues.filter((queue) => queue.isOpen)
   const waiting = totalWaiting(openQueues)
-  const members = memberCounts ? Object.values(memberCounts).reduce((sum, count) => sum + count, 0) : null
+  const adminCount = admins?.length ?? null
+  // Promoted admins stay in their cohort, so leave them out of the member total.
+  const members =
+    admins && cohorts.every((cohort) => cohort.memberCount !== undefined)
+      ? cohorts.reduce((sum, cohort) => sum + (cohort.memberCount ?? 0), 0) - admins.filter((admin) => admin.cohortId).length
+      : null
   const maxWaiting = Math.max(1, ...openQueues.map((queue) => queue.currentOccupants ?? 0))
-  const people = Math.max(1, (members ?? 0) + (admins ?? 0))
+  const people = Math.max(1, (members ?? 0) + (adminCount ?? 0))
   const share = (value: number | null) => ({ width: `${((value ?? 0) / people) * 100}%` })
 
   return (
@@ -64,7 +64,7 @@ export function SuperAdminPage() {
         <StatTile label="Members" value={members?.toLocaleString() ?? '…'} icon={IconUsers} tone="brand" hint={`${cohorts.length} cohorts`} />
         <StatTile label="Queues" value={queues.length} icon={IconQueue} tone="violet" hint={`${openQueues.length} open now`} />
         <StatTile label="Waiting" value={waiting} icon={IconClock} tone="warning" hint="right now" />
-        <StatTile label="Served today" value={summary?.served ?? '…'} icon={IconCheckCircle} tone="success" hint={`${summary?.skipped ?? 0} skipped`} />
+        <StatTile label="Served today" value={summary?.served ?? '…'} icon={IconCheckCircle} tone="success" hint={`${summary?.skipped ?? '…'} skipped`} />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
@@ -122,7 +122,7 @@ export function SuperAdminPage() {
             {cohorts.map((cohort) => (
               <li key={cohort.id} className="flex items-center justify-between gap-3 px-5 py-3 text-[13px]">
                 <span className="truncate text-slate-700 dark:text-slate-300">{cohort.name}</span>
-                <span className="font-semibold text-slate-800 dark:text-slate-200">{memberCounts?.[cohort.id] ?? '…'}</span>
+                <span className="font-semibold text-slate-800 dark:text-slate-200">{cohort.memberCount ?? '…'}</span>
               </li>
             ))}
             {cohorts.length === 0 ? (
@@ -145,11 +145,11 @@ export function SuperAdminPage() {
           <CardBody className="pt-4">
             <div className="flex h-2.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
               <div className="bg-brand-500" style={share(members)} />
-              <div className="bg-violet-500" style={share(admins)} />
+              <div className="bg-violet-500" style={share(adminCount)} />
             </div>
             <div className="mt-4 space-y-2.5">
               <RoleRow color="bg-brand-500" label="Members" value={members} />
-              <RoleRow color="bg-violet-500" label="Admins" value={admins} />
+              <RoleRow color="bg-violet-500" label="Admins" value={adminCount} />
             </div>
           </CardBody>
         </Card>

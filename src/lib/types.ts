@@ -39,7 +39,7 @@ export interface QueueEntry {
 export interface Queue {
   id: string
   name: string
-  cohortId?: string
+  cohortId?: string | null
   description: string
   capacity: number
   isOpen: boolean
@@ -65,7 +65,8 @@ export interface Cohort {
   id: string
   name: string
   description: string
-  memberCount: number
+  /** From the server; missing until it answers. */
+  memberCount?: number
   createdAt: string
   isActive?: boolean
 }
@@ -88,7 +89,7 @@ export interface AdminRecord {
   role: Role
   /** @deprecated Use `active` instead. Kept for backward compatibility. */
   status?: 'ACTIVE' | 'SUSPENDED'
-  lastActive?: string
+  lastLoginAt?: string | null
   /** Whether the admin has a bound device. */
   hasBoundDevice?: boolean
   /** Name of the bound device (e.g., "Chrome on Android"). */
@@ -126,7 +127,7 @@ export interface AdminRecord {
   /** Admin's profile picture URL */
   profilePictureUrl?: string
   /** Admin's cohort ID */
-  cohortId?: string
+  cohortId?: string | null
   /** Admin's cohort name */
   cohortName?: string
   /** Admin's creation timestamp */

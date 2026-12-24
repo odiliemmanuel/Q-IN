@@ -65,6 +65,12 @@ export function waitMinutes(position: number, avgServiceMinutes: number): number
   return Math.max(0, (Math.max(0, position - 1) * avgServiceMinutes))
 }
 
+/** Average minutes per person across queues, or a dash when there are none. */
+export function averageService(queues: Array<{ avgServiceMinutes: number }>): string {
+  if (!queues.length) return '—'
+  return `${Math.round(queues.reduce((sum, queue) => sum + queue.avgServiceMinutes, 0) / queues.length)}m`
+}
+
 export function formatWait(minutes: number): string {
   if (minutes <= 0) return 'Now'
   if (minutes < 60) return `${minutes} min`
