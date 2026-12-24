@@ -18,6 +18,7 @@ import { QueuesPage } from './pages/QueuesPage'
 import { QueueDetailPage } from './pages/QueueDetailPage'
 import { QueueQrPage } from './pages/QueueQrPage'
 import { CohortsPage } from './pages/CohortsPage'
+import { QueueHistoryPage } from './pages/QueueHistoryPage'
 import { AdminPage } from './pages/AdminPage'
 import { SuperAdminPage } from './pages/SuperAdminPage'
 import { SettingsPage } from './pages/SettingsPage'
@@ -100,6 +101,14 @@ export default function App() {
             element={
               <ProtectedRoute roles={['ADMIN', 'SUPER_ADMIN']}>
                 <CohortsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="history"
+            element={
+              <ProtectedRoute roles={['ADMIN', 'SUPER_ADMIN']}>
+                <QueueHistoryPage />
               </ProtectedRoute>
             }
           />
