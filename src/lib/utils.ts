@@ -2,8 +2,8 @@ export function cn(...classes: Array<string | false | null | undefined>): string
   return classes.filter(Boolean).join(' ')
 }
 
-export function initials(name: string): string {
-  return name
+export function initials(name?: string | null): string {
+  return (name ?? '')
     .trim()
     .split(/\s+/)
     .slice(0, 2)
@@ -20,7 +20,8 @@ const AVATAR_COLORS = [
   'bg-cyan-100 text-cyan-700 dark:bg-cyan-500/20 dark:text-cyan-300',
 ]
 
-export function avatarColor(seed: string): string {
+export function avatarColor(text?: string | null): string {
+  const seed = text ?? ''
   let hash = 0
   for (let i = 0; i < seed.length; i += 1) {
     hash = (hash * 31 + seed.charCodeAt(i)) % 997

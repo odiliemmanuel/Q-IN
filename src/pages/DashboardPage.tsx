@@ -16,6 +16,7 @@ import { useAuthStore } from '../stores/auth'
 import { useNotificationStore, visibleNotifications } from '../stores/notifications'
 import { totalWaiting, useQueueStore } from '../stores/queue'
 import { fetchTodaySummary, type TodaySummary } from '../lib/api'
+import { Announcements } from '../features/announcements/Announcements'
 import { TicketActions } from '../components/queue/TicketActions'
 
 export function DashboardPage() {
@@ -134,6 +135,8 @@ export function DashboardPage() {
           </Link>
         </Card>
       )}
+
+      <Announcements />
 
       {/* Stats */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

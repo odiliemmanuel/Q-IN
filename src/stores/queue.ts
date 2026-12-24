@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import type { ActiveTicket, Cohort, Queue, QueueEntry } from '../lib/types'
 import { isAdmin } from '../lib/auth'
-import { loadJSON, debouncedSaveJSON } from '../lib/persist'
+import { loadJSON, loadRecords, debouncedSaveJSON } from '../lib/persist'
 import { normalizeJoinCode } from '../lib/utils'
 import { useNotificationStore } from './notifications'
 import {
@@ -53,14 +53,22 @@ export function todayISO(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(new Date())
 }
 
-function migrateStorage(): PersistedData {
-  const stored = loadJSON<PersistedData>(KEY, emptySeed)
+export function migrateStorage(): PersistedData {
+  const stored = loadJSON<Partial<PersistedData> | null>(KEY, null)
   const version = parseInt(localStorage.getItem('qin:version') ?? '0', 10)
   if (version < STORAGE_VERSION) {
     localStorage.setItem('qin:version', String(STORAGE_VERSION))
     return emptySeed
   }
-  return stored
+  const ticket = stored?.activeTicket
+  return {
+    cohorts: loadRecords<Cohort>(stored?.cohorts, ['id', 'name']),
+    queues: loadRecords<Queue>(stored?.queues, ['id', 'name']).map((queue) => ({
+      ...queue,
+      entries: loadRecords<QueueEntry>(queue.entries, ['id', 'name']),
+    })),
+    activeTicket: typeof ticket?.queueId === 'string' ? ticket : null,
+  }
 }
 
 export type JoinResult =
@@ -264,6 +272,12 @@ export const useQueueStore = create<QueueState>((set, get) => {
     })
   }
 
+  const patchCohort = (id: string, change: Partial<Cohort>) =>
+    commit({ cohorts: get().cohorts.map((cohort) => (cohort.id === id ? { ...cohort, ...change } : cohort)) })
+
+  /** The change is already saved by now, so failing to refresh the list must not look like a failed change. */
+  const refreshCohorts = () => loadCohorts().catch(() => {})
+
   /** After an action on a line, show the server's version of it. */
   const reloadLine = async (queueId: string) => {
     await Promise.all([get().loadEntries(queueId), get().refreshTicket()])
@@ -421,25 +435,28 @@ export const useQueueStore = create<QueueState>((set, get) => {
     addCohort: async (name, description) => {
       requireSession('create cohorts')
       await cohortsApi.createCohort({ name, description })
-      await loadCohorts()
+      await refreshCohorts()
     },
 
     updateCohort: async (id, name, description) => {
       requireSession('edit cohorts')
       await cohortsApi.updateCohort(id, { name, description })
-      await loadCohorts()
+      patchCohort(id, { name, description })
+      await refreshCohorts()
     },
 
     enableCohort: async (id) => {
       requireSession('enable cohorts')
       await cohortsApi.enableCohort(id)
-      await loadCohorts()
+      patchCohort(id, { isActive: true })
+      await refreshCohorts()
     },
 
     disableCohort: async (id) => {
       requireSession('disable cohorts')
       await cohortsApi.disableCohort(id)
-      await loadCohorts()
+      patchCohort(id, { isActive: false })
+      await refreshCohorts()
     },
 
     deleteCohort: async (id) => {

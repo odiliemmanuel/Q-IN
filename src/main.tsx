@@ -4,6 +4,15 @@ import './index.css'
 import App from './App'
 import { ErrorBoundary } from './components/ErrorBoundary'
 
+// After an update, a tab that was already open asks for files that are gone. Reload once to get the new version.
+window.addEventListener('vite:preloadError', (event) => {
+  const last = Number(sessionStorage.getItem('qin:reloaded-at') ?? 0)
+  if (Date.now() - last < 60_000) return
+  sessionStorage.setItem('qin:reloaded-at', String(Date.now()))
+  event.preventDefault()
+  window.location.reload()
+})
+
 const container = document.getElementById('root')
 
 if (!container) {
@@ -14,7 +23,7 @@ try {
   const root = createRoot(container)
   root.render(
     <React.StrictMode>
-      <ErrorBoundary fallback={<div style={{ padding: '20px', fontFamily: 'system-ui', color: 'red' }}><h1>App crashed</h1><p>Please check console for details.</p></div>}>
+      <ErrorBoundary>
         <App />
       </ErrorBoundary>
     </React.StrictMode>,

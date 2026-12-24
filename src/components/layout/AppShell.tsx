@@ -1,4 +1,5 @@
-import { Outlet, useMatch } from 'react-router-dom'
+import { Outlet, useLocation, useMatch } from 'react-router-dom'
+import { ErrorBoundary } from '../ErrorBoundary'
 import { Sidebar } from './Sidebar'
 import { Topbar } from './Topbar'
 import { IncomingSwapBanner } from '../../features/queue-swap/components/IncomingSwapBanner'
@@ -7,6 +8,7 @@ import { useQueueStore } from '../../stores/queue'
 
 export function AppShell() {
   const queueId = useMatch('/app/queues/:queueId')?.params.queueId
+  const { pathname } = useLocation()
   const syncError = useQueueStore((state) => state.syncError)
 
   useQueueStatusSync(queueId)
@@ -25,7 +27,9 @@ export function AppShell() {
           </p>
         ) : null}
         <main className="mx-auto w-full max-w-7xl px-4 pb-20 pt-6 sm:px-6 lg:px-8">
-          <Outlet />
+          <ErrorBoundary resetKey={pathname}>
+            <Outlet />
+          </ErrorBoundary>
         </main>
       </div>
       <IncomingSwapBanner />

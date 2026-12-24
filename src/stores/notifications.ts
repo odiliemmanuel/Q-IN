@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { AppNotification } from '../lib/types'
-import { debouncedSaveJSON, loadJSON, saveJSON } from '../lib/persist'
+import { debouncedSaveJSON, loadJSON, loadRecords, saveJSON } from '../lib/persist'
 import { uid } from '../lib/utils'
 import {
   fetchNotifications,
@@ -64,7 +64,7 @@ function save(items: AppNotification[]): { items: AppNotification[] } {
 }
 
 export const useNotificationStore = create<NotificationState>((set) => ({
-  items: loadJSON<AppNotification[]>(KEY, []),
+  items: loadRecords<AppNotification>(loadJSON<unknown>(KEY, []), ['id', 'title', 'message', 'createdAt']),
   prefs: { ...DEFAULT_PREFS, ...loadJSON<Partial<NotificationPrefs>>(PREFS_KEY, {}) },
 
   setPref: (key, value) =>
