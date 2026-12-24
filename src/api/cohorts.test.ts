@@ -56,6 +56,11 @@ describe('cohortsApi payload unwrapping', () => {
     expect(get).toHaveBeenCalledWith(API_ENDPOINTS.cohorts.list, false)
   })
 
+  it('keeps the member count sent by the server', async () => {
+    mockGet([{ id: 'c-9', name: 'Counted', active: true, memberCount: 16 }])
+    await expect(cohortsApi.getAdminCohorts()).resolves.toMatchObject([{ id: 'c-9', memberCount: 16 }])
+  })
+
   it('accepts a { cohorts: [...] } payload and preserves active:false', async () => {
     mockGet({ cohorts: [{ id: 'c-3', name: 'Disabled', active: false }] })
 

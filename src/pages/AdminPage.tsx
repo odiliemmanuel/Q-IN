@@ -32,7 +32,7 @@ import {
 } from '../components/icons'
 import type { AdminRecord, Queue } from '../lib/types'
 import { fetchTodaySummary, type TodaySummary } from '../lib/api'
-import { cn, timeAgo } from '../lib/utils'
+import { averageService, cn, timeAgo } from '../lib/utils'
 import { useAuthStore } from '../stores/auth'
 import { totalWaiting, useQueueStore } from '../stores/queue'
 import { useUiStore } from '../stores/ui'
@@ -359,13 +359,13 @@ export function AdminPage() {
               hint={`${queues.length} total queues`}
             />
             <StatTile label="People waiting" value={waiting} icon={IconUsers} tone="brand" hint="in open queues" />
-            <StatTile label="Served today" value={summary?.served ?? '…'} icon={IconCheckCircle} tone="violet" hint={`${summary?.skipped ?? 0} skipped`} />
+            <StatTile label="Served today" value={summary?.served ?? '…'} icon={IconCheckCircle} tone="violet" hint={`${summary?.skipped ?? '…'} skipped`} />
             <StatTile
-              label="Avg service"
-              value={`${Math.round(queues.reduce((sum, queue) => sum + (queue.avgServiceMinutes ?? 0), 0) / Math.max(1, queues.length))}m`}
+              label="Service time"
+              value={averageService(queues.filter((queue) => queue.isOpen))}
               icon={IconClock}
               tone="warning"
-              hint="per person"
+              hint="per person, open queues"
             />
           </div>
 
@@ -387,7 +387,7 @@ export function AdminPage() {
                   <tr className="border-y border-slate-100 bg-slate-50/80 text-[10.5px] uppercase tracking-wide text-slate-500 dark:border-slate-800 dark:bg-slate-800/50 dark:text-slate-400">
                     <th className="px-5 py-2.5 font-semibold">Queue</th>
                     <th className="px-3 py-2.5 font-semibold">Waiting</th>
-                    <th className="px-3 py-2.5 font-semibold">Avg</th>
+                    <th className="px-3 py-2.5 font-semibold">Per person</th>
                     <th className="px-3 py-2.5 font-semibold">Status</th>
                     <th className="px-5 py-2.5 text-right font-semibold">Action</th>
                   </tr>
@@ -532,7 +532,7 @@ export function AdminPage() {
                   <th className="px-3 py-2.5 font-semibold">Role</th>
                   <th className="px-3 py-2.5 font-semibold">Access</th>
                   <th className="px-3 py-2.5 font-semibold">Device</th>
-                  <th className="px-3 py-2.5 font-semibold">Last active</th>
+                  <th className="px-3 py-2.5 font-semibold">Last sign-in</th>
                   <th className="px-5 py-2.5 text-right font-semibold">Actions</th>
                 </tr>
               </thead>
@@ -623,7 +623,7 @@ export function AdminPage() {
                           )}
                         </td>
                         <td className="px-3 py-3 text-slate-500 dark:text-slate-400">
-                          {admin.lastActive ? timeAgo(admin.lastActive) : '—'}
+                          {admin.lastLoginAt ? timeAgo(admin.lastLoginAt) : 'Not recorded yet'}
                         </td>
                         <td className="px-5 py-3">
                           <div className="flex items-center justify-end gap-1">

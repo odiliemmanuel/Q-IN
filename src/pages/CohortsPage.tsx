@@ -20,7 +20,6 @@ export function CohortsPage() {
   const notify = useUiStore((state) => state.notify)
 
   const [loading, setLoading] = useState(true)
-  const [counts, setCounts] = useState<Record<string, number>>({})
   const [busyId, setBusyId] = useState<string | null>(null)
   const [viewing, setViewing] = useState<Cohort | null>(null)
   const [deleting, setDeleting] = useState<Cohort | null>(null)
@@ -31,12 +30,9 @@ export function CohortsPage() {
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
-  const loadCounts = useCallback(async () => setCounts(await cohortsApi.getCohortMemberCounts()), [])
-
   useEffect(() => {
     void hydrateFromBackend().finally(() => setLoading(false))
-    void loadCounts()
-  }, [hydrateFromBackend, loadCounts])
+  }, [hydrateFromBackend])
 
   const run = async (cohort: Cohort, action: () => Promise<unknown>, done: string) => {
     setBusyId(cohort.id)
@@ -72,7 +68,8 @@ export function CohortsPage() {
     }
   }
 
-  const total = Object.values(counts).reduce((sum, count) => sum + count, 0)
+  const deletingCount = deleting?.memberCount ?? 0
+  const total = cohorts.reduce((sum, cohort) => sum + (cohort.memberCount ?? 0), 0)
 
   return (
     <div className="space-y-6">
@@ -106,7 +103,7 @@ export function CohortsPage() {
                       {cohort.name}
                     </h3>
                     <p className="text-[11.5px] text-slate-500 dark:text-slate-400">
-                      {counts[cohort.id] ?? '…'} {counts[cohort.id] === 1 ? 'member' : 'members'}
+                      {cohort.memberCount ?? '…'} {cohort.memberCount === 1 ? 'member' : 'members'}
                     </p>
                   </div>
                 </div>
@@ -196,6 +193,7 @@ export function CohortsPage() {
             </Button>
             <Button
               variant="danger"
+              disabled={deletingCount > 0}
               onClick={() => {
                 const cohort = deleting
                 setDeleting(null)
@@ -207,7 +205,11 @@ export function CohortsPage() {
           </>
         }
       >
-        <p className="text-[13.5px] text-slate-600 dark:text-slate-300">Delete {deleting?.name}?</p>
+        <p className="text-[13.5px] text-slate-600 dark:text-slate-300">
+          {deletingCount > 0
+            ? `${deleting?.name} has ${deletingCount} ${deletingCount === 1 ? 'member' : 'members'}, so it can't be deleted. Disable it to stop new sign-ups.`
+            : `Delete ${deleting?.name}?`}
+        </p>
       </Modal>
 
       {viewing ? <MembersModal key={viewing.id} cohort={viewing} onClose={() => setViewing(null)} /> : null}

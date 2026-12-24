@@ -126,7 +126,8 @@ function mapBackendQueue(backend: BackendQueue, known?: Queue): Queue {
     isFull: Boolean(backend.isFull),
     recurring: Boolean(backend.recurring),
     queueDate,
-    avgServiceMinutes: backend.serviceTimeMinutes ?? 5,
+    // Without a set time the server estimates waits at 2 minutes a person.
+    avgServiceMinutes: backend.serviceTimeMinutes || 2,
     serviceTimeMinutes: backend.serviceTimeMinutes ?? undefined,
     gracePeriodMinutes: backend.gracePeriodMinutes ?? undefined,
     createdAt: backend.createdAt ?? backend.createdDate ?? '',
@@ -248,7 +249,7 @@ export const useQueueStore = create<QueueState>((set, get) => {
         id: cohort.id,
         name: cohort.name,
         description: ('description' in cohort && (cohort.description as string | undefined)) || '',
-        memberCount: 0,
+        memberCount: 'memberCount' in cohort ? (cohort.memberCount as number | undefined) : undefined,
         createdAt: '',
         isActive: !('isActive' in cohort) || Boolean(cohort.isActive),
       })),
