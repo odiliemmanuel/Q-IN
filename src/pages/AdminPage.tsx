@@ -33,6 +33,7 @@ import {
 import type { AdminRecord, Queue } from '../lib/types'
 import { fetchTodaySummary, type TodaySummary } from '../lib/api'
 import { averageService, cn, timeAgo } from '../lib/utils'
+import { hoursLabel } from '../lib/queueHours'
 import { useAuthStore } from '../stores/auth'
 import { totalWaiting, useQueueStore } from '../stores/queue'
 import { useUiStore } from '../stores/ui'
@@ -407,6 +408,7 @@ export function AdminPage() {
                           <p className="text-[11px] text-slate-400 dark:text-slate-500">
                             {queue.capacity ?? 0} capacity{queue.queueDate ? ` · ${queue.queueDate}` : ''}
                             {queue.recurring ? ' · Recurring daily' : ''}
+                            {hoursLabel(queue) ? ` · ${hoursLabel(queue)}` : ''}
                           </p>
                         </td>
                         <td className="px-3 py-3 font-medium text-slate-700 dark:text-slate-300">{count}</td>

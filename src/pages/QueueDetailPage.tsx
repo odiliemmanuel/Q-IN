@@ -15,6 +15,7 @@ import { cn, formatTime, formatWait, timeAgo, waitMinutes } from '../lib/utils'
 import { useAuthStore } from '../stores/auth'
 import { joinResultMessage, useQueueStore } from '../stores/queue'
 import { useUiStore } from '../stores/ui'
+import { hoursError, hoursLabel } from '../lib/queueHours'
 import { ServiceTimerDisplay } from '../components/queue/ServiceTimerDisplay'
 import { TicketActions } from '../components/queue/TicketActions'
 import { fetchQueueHistory, type QueueRecord } from '../lib/api'
@@ -137,7 +138,7 @@ export function QueueDetailPage() {
       {back}
 
       <PageHeader
-        eyebrow={`${queue.queueDate ?? ''}${queue.recurring ? ' · Recurring daily' : ''}`}
+        eyebrow={`${queue.queueDate ?? ''}${queue.recurring ? ' · Recurring daily' : ''}${hoursLabel(queue) ? ` · ${hoursLabel(queue)}` : ''}`}
         title={queue.name}
         description={queue.description}
         actions={
@@ -323,6 +324,7 @@ export function QueueDetailPage() {
                 <CardHeader title="Queue details" />
                 <CardBody className="space-y-3 pt-4 text-[13px]">
                   <DetailRow label="Capacity" value={`${queue.capacity} people`} />
+                  {hoursLabel(queue) ? <DetailRow label="Daily hours" value={hoursLabel(queue)} /> : null}
                   {queue.serviceTimeMinutes ? (
                     <>
                       <DetailRow label="Service time" value={`${queue.serviceTimeMinutes} minutes`} />
@@ -343,7 +345,18 @@ export function QueueDetailPage() {
                 </CardBody>
               </Card>
 
-              {isAdmin ? <ServiceTimeCard key={queue.id} queue={queue} /> : <HowItWorks />}
+              {isAdmin ? (
+                <>
+                  {/* Keyed by the saved values, so a form never keeps, and saves back, outdated ones. */}
+                  <QueueHoursCard key={`hours-${queue.id}-${queue.opensAt}-${queue.closesAt}`} queue={queue} />
+                  <ServiceTimeCard
+                    key={`service-${queue.id}-${queue.serviceTimeMinutes}-${queue.gracePeriodMinutes}`}
+                    queue={queue}
+                  />
+                </>
+              ) : (
+                <HowItWorks />
+              )}
 
               {isAdmin ? <ActiveSwapsCard queueId={queue.id} /> : null}
 
@@ -402,7 +415,7 @@ function JoinGate({ queue, inAnotherQueue }: { queue: Queue; inAnotherQueue: boo
   }
 
   const blocked = !queue.isOpen
-    ? 'This queue is closed right now.'
+    ? `This queue is closed right now.${hoursLabel(queue) ? ` Daily hours: ${hoursLabel(queue)}.` : ''}`
     : inAnotherQueue
       ? 'You are already in another queue. Leave it first to join this one.'
       : null
@@ -454,6 +467,76 @@ function JoinGate({ queue, inAnotherQueue }: { queue: Queue; inAnotherQueue: boo
           Scan a QR code instead
         </Link>
       </div>
+    </Card>
+  )
+}
+
+function QueueHoursCard({ queue }: { queue: Queue }) {
+  const updateHours = useQueueStore((state) => state.updateQueueHours)
+  const notify = useUiStore((state) => state.notify)
+  const [opensAt, setOpensAt] = useState(queue.opensAt ?? '')
+  const [closesAt, setClosesAt] = useState(queue.closesAt ?? '')
+  const [error, setError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+
+  const save = async (opens: string, closes: string) => {
+    const wrong = hoursError(opens, closes)
+    setError(wrong)
+    if (wrong) return
+    setSaving(true)
+    try {
+      await updateHours(queue.id, opens, closes)
+      setOpensAt(opens)
+      setClosesAt(closes)
+      notify(opens || closes ? 'Daily hours updated' : 'Daily hours removed')
+    } catch (err) {
+      setError(messageOf(err))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader
+        title="Daily hours"
+        description={`Nigerian time. The queue opens and closes by itself${queue.recurring ? ', every day' : ''}.`}
+      />
+      <CardBody className="pt-4">
+        <form
+          onSubmit={(event) => {
+            event.preventDefault()
+            void save(opensAt, closesAt)
+          }}
+          className="space-y-3"
+        >
+          <div className="space-y-3">
+            <Input
+              label="Opens at"
+              name="opens-at"
+              type="time"
+              value={opensAt}
+              onChange={(event) => setOpensAt(event.target.value)}
+            />
+            <Input
+              label="Closes at"
+              name="closes-at"
+              type="time"
+              value={closesAt}
+              onChange={(event) => setClosesAt(event.target.value)}
+            />
+          </div>
+          {error ? <p className="text-[12.5px] font-medium text-rose-600 dark:text-rose-400">{error}</p> : null}
+          <Button type="submit" variant="outline" className="w-full" loading={saving}>
+            Update hours
+          </Button>
+          {queue.opensAt || queue.closesAt ? (
+            <Button type="button" variant="ghost" className="w-full" disabled={saving} onClick={() => void save('', '')}>
+              Remove hours
+            </Button>
+          ) : null}
+        </form>
+      </CardBody>
     </Card>
   )
 }

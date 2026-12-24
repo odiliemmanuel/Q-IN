@@ -9,6 +9,7 @@ const EVENTS = [
   'queue.created',
   'queue.closed',
   'queue.reopened',
+  'queue.hours_updated',
   'queue.user_joined',
   'queue.user_called',
   'queue.user_served',

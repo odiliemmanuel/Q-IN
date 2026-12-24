@@ -83,6 +83,10 @@ export const cohortsApi = {
     return created
   },
 
+  async updateCohort(id: string, data: CreateCohortRequest): Promise<void> {
+    await api.patch<void>(API_ENDPOINTS.cohorts.update(id), data)
+  },
+
   async enableCohort(id: string): Promise<void> {
     await api.patch<void>(API_ENDPOINTS.cohorts.enable(id))
   },

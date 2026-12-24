@@ -361,6 +361,9 @@ export interface BackendQueue {
   serviceTimeMinutes?: number
   /** Grace period in minutes (new API). */
   gracePeriodMinutes?: number
+  /** Daily hours, Lagos time. */
+  opensAt?: string | null
+  closesAt?: string | null
 }
 
 /**
@@ -598,6 +601,8 @@ export interface BackendCreateQueuePayload {
   recurring?: boolean
   serviceTimeMinutes?: number
   gracePeriodMinutes?: number
+  opensAt?: string | null
+  closesAt?: string | null
 }
 
 export async function createQueueOnBackend(payload: BackendCreateQueuePayload): Promise<BackendQueue | null> {

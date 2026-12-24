@@ -37,6 +37,11 @@ describe('cohortsApi payload unwrapping', () => {
     expect(get).toHaveBeenCalledWith(API_ENDPOINTS.cohorts.adminList)
   })
 
+  it('sends an empty description so an edit can clear it', async () => {
+    await cohortsApi.updateCohort('c-1', { name: 'Cohort One', description: '' })
+    expect(api.patch).toHaveBeenCalledWith('/api/v1/admin/c-1', { name: 'Cohort One', description: '' })
+  })
+
   it('accepts legacy wrapped responses for both admin and public cohort lists', async () => {
     const wrapped = {
       success: true,
