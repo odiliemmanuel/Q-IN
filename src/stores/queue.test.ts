@@ -50,7 +50,8 @@ vi.mock('../lib/api', () => ({
   setCachedProfilePictureUrl: vi.fn(),
 }))
 
-vi.mock('../lib/persist', () => ({
+vi.mock('../lib/persist', async (original) => ({
+  ...(await original<typeof import('../lib/persist')>()),
   loadJSON: vi.fn(() => ({ cohorts: [], queues: [], activeTicket: null })),
   debouncedSaveJSON: vi.fn(),
   saveJSON: vi.fn(),
@@ -68,6 +69,7 @@ vi.mock('../api', () => ({
   cohortsApi: {
     getAdminCohorts: vi.fn(async () => []),
     createCohort: vi.fn(),
+    updateCohort: vi.fn(async () => {}),
     enableCohort: vi.fn(),
     disableCohort: vi.fn(),
     deleteCohort: vi.fn(),
@@ -77,7 +79,9 @@ vi.mock('../api', () => ({
   },
 }))
 
-import { mapBackendUserToEntry, useQueueStore } from './queue'
+import { cohortsApi } from '../api'
+import { loadJSON } from '../lib/persist'
+import { mapBackendUserToEntry, migrateStorage, useQueueStore } from './queue'
 
 const TOKENS = { accessToken: 'access', refreshToken: '', userId: 'u-1' }
 
@@ -306,5 +310,26 @@ describe('backend queue user cohort mapping', () => {
     })
 
     expect(entry.cohort).toBe('Cohort 2')
+  })
+})
+
+describe('cohorts', () => {
+  it('keeps a saved edit even when refreshing the list fails', async () => {
+    mocks.loadTokens.mockReturnValue(TOKENS)
+    mocks.fetchCohorts.mockRejectedValue(new Error('offline'))
+    vi.mocked(cohortsApi.updateCohort).mockResolvedValue(undefined)
+    useQueueStore.setState({
+      cohorts: [{ id: 'c-1', name: 'Old', description: '', createdAt: '', isActive: true }],
+    })
+    await useQueueStore.getState().updateCohort('c-1', 'New', 'Evening group')
+    expect(useQueueStore.getState().cohorts[0]).toMatchObject({ name: 'New', description: 'Evening group' })
+  })
+
+  it('starts from empty lists when the data saved in the browser is damaged', () => {
+    localStorage.setItem('qin:version', '4')
+    for (const damaged of [null, {}, { cohorts: null, queues: 'x', activeTicket: 5 }, { cohorts: [{ id: 'c', name: null }] }]) {
+      vi.mocked(loadJSON).mockReturnValueOnce(damaged)
+      expect(migrateStorage()).toEqual({ cohorts: [], queues: [], activeTicket: null })
+    }
   })
 })

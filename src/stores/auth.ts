@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { Role, User } from '../lib/types'
-import { loadJSON, saveJSON } from '../lib/persist'
+import { loadJSON, loadRecords, saveJSON } from '../lib/persist'
 import { terminateSession } from '../session/sessionTermination'
 import { tokenStorage } from '../auth/tokenStorage'
 import { authApi, fullName, usersApi, type LoginResponse, type RegisterResponse, type UserSummary } from '../api'
@@ -78,7 +78,7 @@ interface AuthState {
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({
-  user: loadJSON<User | null>(USER_KEY, null),
+  user: loadRecords<User>([loadJSON<unknown>(USER_KEY, null)], ['id', 'name', 'role'])[0] ?? null,
   loading: false,
   error: null,
 
