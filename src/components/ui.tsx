@@ -442,9 +442,9 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="relative w-full max-w-lg animate-scale-in rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+        className="relative flex max-h-full w-full max-w-lg animate-scale-in flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-800 dark:bg-slate-900"
       >
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex shrink-0 items-start justify-between gap-4">
           <div>
             <h2 className="font-display text-lg font-semibold text-slate-900 dark:text-white">{title}</h2>
             {description ? (
@@ -460,8 +460,8 @@ export function Modal({
             <IconClose className="h-5 w-5" />
           </button>
         </div>
-        <div className="mt-5">{children}</div>
-        {footer ? <div className="mt-6 flex justify-end gap-2">{footer}</div> : null}
+        <div className="-mx-5 mt-4 min-h-0 overflow-y-auto overscroll-contain px-5 py-1">{children}</div>
+        {footer ? <div className="mt-5 flex shrink-0 justify-end gap-2">{footer}</div> : null}
       </div>
     </div>
   )
