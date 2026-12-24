@@ -13,6 +13,7 @@ const messageOf = (error: unknown) => (error instanceof Error ? error.message : 
 export function CohortsPage() {
   const cohorts = useQueueStore((state) => state.cohorts)
   const addCohort = useQueueStore((state) => state.addCohort)
+  const updateCohort = useQueueStore((state) => state.updateCohort)
   const disableCohort = useQueueStore((state) => state.disableCohort)
   const enableCohort = useQueueStore((state) => state.enableCohort)
   const deleteCohort = useQueueStore((state) => state.deleteCohort)
@@ -25,6 +26,8 @@ export function CohortsPage() {
   const [deleting, setDeleting] = useState<Cohort | null>(null)
 
   const [open, setOpen] = useState(false)
+  /** The cohort being edited, or null when the form creates a new one. */
+  const [editing, setEditing] = useState<Cohort | null>(null)
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -46,6 +49,14 @@ export function CohortsPage() {
     }
   }
 
+  const openForm = (cohort: Cohort | null) => {
+    setEditing(cohort)
+    setName(cohort?.name ?? '')
+    setDescription(cohort?.description ?? '')
+    setError(null)
+    setOpen(true)
+  }
+
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
     if (saving) return
@@ -56,11 +67,10 @@ export function CohortsPage() {
     setSaving(true)
     setError(null)
     try {
-      await addCohort(name.trim(), description.trim())
-      notify('Cohort created')
+      if (editing) await updateCohort(editing.id, name.trim(), description.trim())
+      else await addCohort(name.trim(), description.trim())
+      notify(editing ? 'Cohort updated' : 'Cohort created')
       setOpen(false)
-      setName('')
-      setDescription('')
     } catch (err) {
       setError(messageOf(err))
     } finally {
@@ -77,7 +87,7 @@ export function CohortsPage() {
         title="Cohorts"
         description={`Groups people choose when they sign up. ${total} ${total === 1 ? 'member' : 'members'} in ${cohorts.length} ${cohorts.length === 1 ? 'cohort' : 'cohorts'}.`}
         actions={
-          <Button leftIcon={<IconPlus className="h-4 w-4" />} onClick={() => setOpen(true)}>
+          <Button leftIcon={<IconPlus className="h-4 w-4" />} onClick={() => openForm(null)}>
             New cohort
           </Button>
         }
@@ -118,6 +128,9 @@ export function CohortsPage() {
                 <Button size="sm" variant="outline" onClick={() => setViewing(cohort)}>
                   Members
                 </Button>
+                <Button size="sm" variant="ghost" disabled={busyId === cohort.id} onClick={() => openForm(cohort)}>
+                  Edit
+                </Button>
                 <Button
                   size="sm"
                   variant="ghost"
@@ -150,15 +163,17 @@ export function CohortsPage() {
       <Modal
         open={open}
         onClose={() => setOpen(false)}
-        title="Create a cohort"
-        description="People pick a cohort when they sign up."
+        title={editing ? 'Edit cohort' : 'Create a cohort'}
+        description={
+          editing ? 'Its members and status stay the same.' : 'People pick a cohort when they sign up.'
+        }
         footer={
           <>
             <Button variant="ghost" onClick={() => setOpen(false)}>
               Cancel
             </Button>
             <Button onClick={submit} loading={saving}>
-              Create cohort
+              {editing ? 'Save changes' : 'Create cohort'}
             </Button>
           </>
         }
@@ -167,6 +182,7 @@ export function CohortsPage() {
           <Input
             label="Cohort name"
             name="cohort-name"
+            maxLength={100}
             placeholder="e.g. Product Design, Cohort 5"
             value={name}
             onChange={(event) => setName(event.target.value)}
@@ -174,6 +190,7 @@ export function CohortsPage() {
           <Textarea
             label="Description (optional)"
             name="cohort-description"
+            maxLength={255}
             value={description}
             onChange={(event) => setDescription(event.target.value)}
           />

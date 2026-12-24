@@ -2,6 +2,7 @@ import React from 'react'
 import { Link } from 'react-router-dom'
 import type { Queue } from '../lib/types'
 import { cn } from '../lib/utils'
+import { hoursLabel } from '../lib/queueHours'
 import { Badge, Button, Card, Progress } from './ui'
 import { IconClock, IconPlus, IconUsers } from './icons'
 import { ServiceTimerDisplay } from './queue/ServiceTimerDisplay'
@@ -41,7 +42,7 @@ const QueueCardComponent = ({
             )}
           </div>
           <p className="mt-0.5 truncate text-[12px] text-slate-500 dark:text-slate-400">
-            {queue.queueDate}
+            {[queue.queueDate, hoursLabel(queue)].filter(Boolean).join(' · ')}
           </p>
         </div>
         <Badge tone={queue.isOpen ? 'success' : 'neutral'} dot>

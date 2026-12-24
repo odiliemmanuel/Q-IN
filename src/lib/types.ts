@@ -51,6 +51,9 @@ export interface Queue {
   serviceTimeMinutes?: number
   /** Grace period in minutes (for service timer). */
   gracePeriodMinutes?: number
+  /** Daily opening and closing times as "HH:mm", Lagos time. */
+  opensAt?: string
+  closesAt?: string
   /** Short code members enter (or scan as a QR) to join. */
   joinCode?: string
   /** People in line. Loaded on demand; use `currentOccupants` for counts. */

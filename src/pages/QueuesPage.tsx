@@ -11,6 +11,7 @@ import { fetchMyHistory, type QueueRecord } from '../lib/api'
 import { OUTCOMES } from '../lib/outcomes'
 import { useUiStore } from '../stores/ui'
 import { cn, formatDate, formatTime } from '../lib/utils'
+import { hoursError } from '../lib/queueHours'
 
 type Tab = 'all' | 'open' | 'joined' | 'history'
 
@@ -33,6 +34,8 @@ export function QueuesPage() {
     recurring: false,
     serviceTimeMinutes: 5,
     gracePeriodMinutes: 1,
+    opensAt: '',
+    closesAt: '',
   })
   const [creating, setCreating] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
@@ -72,6 +75,8 @@ export function QueuesPage() {
   const submitQueue = async (event: React.FormEvent) => {
     event.preventDefault()
     if (creating) return
+    const wrongHours = hoursError(form.opensAt, form.closesAt)
+    if (wrongHours) return setFormError(wrongHours)
     setCreating(true)
     const name = form.name.trim() || 'General Queue'
     const capacity = Math.max(1, Number(form.capacity) || 20)
@@ -85,10 +90,12 @@ export function QueuesPage() {
         recurring: form.recurring,
         serviceTimeMinutes,
         gracePeriodMinutes,
+        opensAt: form.opensAt,
+        closesAt: form.closesAt,
       })
       notify('Queue created', 'success')
       setModalOpen(false)
-      setForm({ name: '', capacity: '20', recurring: false, serviceTimeMinutes: 5, gracePeriodMinutes: 1 })
+      setForm({ name: '', capacity: '20', recurring: false, serviceTimeMinutes: 5, gracePeriodMinutes: 1, opensAt: '', closesAt: '' })
     } catch (error) {
       setFormError(error instanceof Error ? error.message : 'Failed to create queue')
     } finally {
@@ -255,6 +262,27 @@ export function QueuesPage() {
                 setForm({ ...form, gracePeriodMinutes: raw === '' ? 0 : Math.max(0, Number(raw)) })
               }}
             />
+          </div>
+          <div>
+            <div className="grid grid-cols-2 gap-3">
+              <Input
+                label="Opens at (optional)"
+                name="queue-opens-at"
+                type="time"
+                value={form.opensAt}
+                onChange={(event) => setForm({ ...form, opensAt: event.target.value })}
+              />
+              <Input
+                label="Closes at (optional)"
+                name="queue-closes-at"
+                type="time"
+                value={form.closesAt}
+                onChange={(event) => setForm({ ...form, closesAt: event.target.value })}
+              />
+            </div>
+            <p className="mt-1.5 text-[12px] text-slate-500 dark:text-slate-400">
+              Nigerian time. The queue opens and closes by itself, and a recurring queue keeps these hours every day.
+            </p>
           </div>
           <label className="flex items-center gap-2.5 text-[13px] text-slate-700 dark:text-slate-300">
             <input

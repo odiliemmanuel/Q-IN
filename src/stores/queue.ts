@@ -20,6 +20,7 @@ import {
   createQueueOnBackend,
   fetchCohorts,
   closeQueue as closeQueueOnBackend,
+  normalizeBackendQueue,
   reopenQueue as reopenQueueOnBackend,
   serveUser,
   skipUser,
@@ -30,6 +31,7 @@ import {
   setCachedProfilePictureUrl,
 } from '../lib/api'
 import { cohortsApi, queuesApi } from '../api'
+import { toTimeInput } from '../lib/queueHours'
 
 const KEY = 'qin:data:v3'
 const STORAGE_VERSION = 4
@@ -130,6 +132,8 @@ function mapBackendQueue(backend: BackendQueue, known?: Queue): Queue {
     avgServiceMinutes: backend.serviceTimeMinutes || 2,
     serviceTimeMinutes: backend.serviceTimeMinutes ?? undefined,
     gracePeriodMinutes: backend.gracePeriodMinutes ?? undefined,
+    opensAt: toTimeInput(backend.opensAt) || undefined,
+    closesAt: toTimeInput(backend.closesAt) || undefined,
     createdAt: backend.createdAt ?? backend.createdDate ?? '',
     currentOccupants: backend.currentOccupants ?? 0,
     availableSpace: backend.availableSpace ?? 0,
@@ -201,6 +205,7 @@ interface QueueState extends PersistedData {
   toggleQueue: (queueId: string) => Promise<boolean>
   closeQueue: (queueId: string) => Promise<boolean>
   addCohort: (name: string, description: string) => Promise<void>
+  updateCohort: (id: string, name: string, description: string) => Promise<void>
   enableCohort: (id: string) => Promise<void>
   disableCohort: (id: string) => Promise<void>
   deleteCohort: (id: string) => Promise<void>
@@ -210,9 +215,12 @@ interface QueueState extends PersistedData {
     recurring?: boolean
     serviceTimeMinutes?: number
     gracePeriodMinutes?: number
+    opensAt?: string
+    closesAt?: string
   }) => Promise<void>
   updateQueueCapacity: (queueId: string, capacity: number) => Promise<void>
   updateQueueServiceTime: (queueId: string, serviceTimeMinutes: number, gracePeriodMinutes: number) => Promise<void>
+  updateQueueHours: (queueId: string, opensAt: string, closesAt: string) => Promise<void>
   deleteQueue: (queueId: string) => Promise<void>
 }
 
@@ -416,6 +424,12 @@ export const useQueueStore = create<QueueState>((set, get) => {
       await loadCohorts()
     },
 
+    updateCohort: async (id, name, description) => {
+      requireSession('edit cohorts')
+      await cohortsApi.updateCohort(id, { name, description })
+      await loadCohorts()
+    },
+
     enableCohort: async (id) => {
       requireSession('enable cohorts')
       await cohortsApi.enableCohort(id)
@@ -442,6 +456,8 @@ export const useQueueStore = create<QueueState>((set, get) => {
         recurring: input.recurring,
         serviceTimeMinutes: input.serviceTimeMinutes,
         gracePeriodMinutes: input.gracePeriodMinutes,
+        opensAt: input.opensAt || null,
+        closesAt: input.closesAt || null,
       })
       if (!created) throw new Error('The server did not return the new queue.')
       commit({ queues: upsertQueue(get().queues, created) })
@@ -457,6 +473,13 @@ export const useQueueStore = create<QueueState>((set, get) => {
       requireSession('update service time')
       await queuesApi.updateServiceTime(queueId, serviceTimeMinutes, gracePeriodMinutes)
       patchQueue(queueId, { serviceTimeMinutes, gracePeriodMinutes, avgServiceMinutes: serviceTimeMinutes })
+    },
+
+    updateQueueHours: async (queueId, opensAt, closesAt) => {
+      requireSession('change queue hours')
+      // New hours can open or close the queue at once, so take the server's version of it.
+      const updated = normalizeBackendQueue(await queuesApi.updateHours(queueId, opensAt || null, closesAt || null))
+      if (updated) commit({ queues: upsertQueue(get().queues, updated) })
     },
 
     deleteQueue: async (queueId) => {
